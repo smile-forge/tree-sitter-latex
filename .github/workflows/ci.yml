@@ -3,19 +3,7 @@ name: CI
 on:
   push:
     branches: [master]
-    paths:
-      - grammar.js
-      - src/**
-      - test/**
-      - bindings/**
-      - binding.gyp
   pull_request:
-    paths:
-      - grammar.js
-      - src/**
-      - test/**
-      - bindings/**
-      - binding.gyp
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}
@@ -28,23 +16,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up tree-sitter
         uses: tree-sitter/setup-action/cli@v2
       - name: Run parser and binding tests
-        uses: tree-sitter/parser-test-action@v2
+        uses: tree-sitter/parser-test-action@v3
         with:
           generate: true
       - name: Parse sample files
-        uses: tree-sitter/parse-action@v4
+        uses: tree-sitter/parse-action@v5
         id: parse-files
         with:
           files: examples/**
       - name: Upload failures artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: "!cancelled() && steps.parse-files.outcome == 'failure'"
         with:
           name: failures-${{runner.os}}
@@ -54,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - name: Check for scanner changes
@@ -69,7 +57,7 @@ jobs:
         uses: tree-sitter/setup-action/cli@v2
         if: steps.scanner-check.outputs.changed == 'true'
       - name: Run parser and binding tests
-        uses: tree-sitter/parser-test-action@v2
+        uses: tree-sitter/parser-test-action@v3
         with:
           generate: true
         if: steps.scanner-check.outputs.changed == 'true'
@@ -82,21 +70,21 @@ jobs:
     if: github.ref != 'refs/heads/master'
     steps:
       - name: Checkout old version
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: master
           path: old
       - name: Checkout new version
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: new
       - name: Set up tree-sitter
         uses: tree-sitter/setup-action/cli@v2
       - name: Generate parser.c for old version
-        run: tree-sitter generate --no-bindings
+        run: tree-sitter generate
         working-directory: old
       - name: Generate parser.c for new version
-        run: tree-sitter generate --no-bindings
+        run: tree-sitter generate
         working-directory: new
       - name: Check LARGE_STATE_COUNT
         run: |
